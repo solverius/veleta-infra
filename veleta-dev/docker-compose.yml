@@ -21,6 +21,13 @@ services:
         git fetch origin dev-branding && git reset --hard origin/dev-branding
         cd frontend
         npm ci --no-audit --no-fund
+        # same prep as the Dockerfile: bundled openapi + generated API client (src/lib/gen)
+        SUM=$$(sha256sum ../backend/windmill-api/openapi.yaml | cut -c1-16)
+        if [ ! -f src/lib/gen/index.ts ] || [ "$$(cat /work/.genhash 2>/dev/null)" != "$$SUM" ]; then
+          (cd ../backend/windmill-api && bash ./build_openapi.sh)
+          npm run generate-backend-client
+          echo "$$SUM" > /work/.genhash
+        fi
         ( while true; do sleep 12; git -C /work/veleta fetch -q origin dev-branding && git -C /work/veleta merge --ff-only -q origin/dev-branding || true; done ) &
         exec npm run dev -- --host 0.0.0.0
     volumes:
