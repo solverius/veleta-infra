@@ -18,6 +18,7 @@ services:
     image: ghcr.io/goauthentik/server:2025.10
     restart: unless-stopped
     command: server
+    networks: [default, easypanel]
     environment: &akenv
       AUTHENTIK_SECRET_KEY: ${AK_SECRET_KEY}
       AUTHENTIK_REDIS__HOST: redis
@@ -43,6 +44,10 @@ services:
       - templates:/templates
       - certs:/certs
     depends_on: [postgresql, redis]
+networks:
+  easypanel:
+    external: true
+
 volumes:
   database:
   redis:
