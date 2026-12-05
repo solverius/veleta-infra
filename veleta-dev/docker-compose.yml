@@ -1,0 +1,36 @@
+services:
+  frontdev:
+    image: node:22-bookworm
+    restart: unless-stopped
+    working_dir: /work
+    environment:
+      REMOTE: http://windmill_server:8000
+      FRONTEND_PORT: "5173"
+      EXTRA_ALLOWED_HOSTS: veleta-dev.7s8tsa.easypanel.host
+      ISOLATE_DEV_AUTH: "0"
+      NODE_OPTIONS: --max-old-space-size=2560
+    command:
+      - bash
+      - -lc
+      - |
+        set -e
+        if [ ! -d veleta/.git ]; then
+          git clone --filter=blob:none -b dev-branding https://github.com/solverius/veleta.git veleta
+        fi
+        cd veleta
+        git fetch origin dev-branding && git reset --hard origin/dev-branding
+        cd frontend
+        npm ci --no-audit --no-fund
+        ( while true; do sleep 12; git -C /work/veleta fetch -q origin dev-branding && git -C /work/veleta merge --ff-only -q origin/dev-branding || true; done ) &
+        exec npm run dev -- --host 0.0.0.0
+    volumes:
+      - devwork:/work
+    mem_limit: 3g
+    networks: [default, easypanel]
+
+networks:
+  easypanel:
+    external: true
+
+volumes:
+  devwork:
