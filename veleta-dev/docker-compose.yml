@@ -6,7 +6,7 @@ services:
     environment:
       REMOTE: http://windmill_server:8000
       FRONTEND_PORT: "5173"
-      EXTRA_ALLOWED_HOSTS: veleta-dev.7s8tsa.easypanel.host
+      EXTRA_ALLOWED_HOSTS: veleta-dev.7s8tsa.easypanel.host,windmill_veletadev-frontdev-1
       ISOLATE_DEV_AUTH: "0"
       NODE_OPTIONS: --max-old-space-size=2560
     command:
