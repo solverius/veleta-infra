@@ -4,9 +4,11 @@ services:
     restart: unless-stopped
     working_dir: /work
     environment:
-      REMOTE: http://windmill_server:8000
+      # Backend the dev server proxies to (internal name of the Veleta server service).
+      REMOTE: ${VELETA_REMOTE}
       FRONTEND_PORT: "5173"
-      EXTRA_ALLOWED_HOSTS: veleta-dev.7s8tsa.easypanel.host,windmill_veletadev-frontdev-1
+      # Public dev hostname plus the container name Traefik rewrites the Host header to.
+      EXTRA_ALLOWED_HOSTS: ${VELETA_DEV_HOSTS}
       ISOLATE_DEV_AUTH: "0"
       NODE_OPTIONS: --max-old-space-size=2560
     command:
