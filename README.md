@@ -76,11 +76,30 @@ En un servidor compartido, pon siempre límites duros (`updateAppResources`). Pa
 
 La imagen pesa varios GB en disco. Server y worker la comparten, así que se descarga una sola vez.
 
-### 1.5 Dominio y DNS
+### 1.5 Dominio, DNS, caché y compresión
 
-- El dominio se crea en Easypanel con el resolvedor `letsencrypt`.
-- Si va detrás de Cloudflare: registro *proxied*, SSL *Full (strict)* y certificado de origen.
-  `BASE_URL` debe ser ese dominio.
+- **Orden con Cloudflare.**
+  1. Crea el registro A **sin proxy** y el dominio en Easypanel (HTTPS, puerto 8000, resolvedor por
+     defecto `letsencrypt`).
+  2. Cuando Traefik sirva el certificado de Let's Encrypt, activa el proxy.
+
+  Con el proxy activo desde el principio, *Always Use HTTPS* y SSL *Full (strict)* hacen fallar el
+  desafío HTTP-01. Traefik no reintenta un certificado fallido hasta que cambia su configuración: crea
+  el DNS antes que el dominio, o fuerza un cambio después, por ejemplo un despliegue.
+- **Zona de Cloudflare:** SSL *Full (strict)*, brotli, HTTP/3, TLS 1.3 y *Always Use HTTPS*. No hace
+  falta certificado de origen: basta el de Let's Encrypt del panel.
+- **Compresión en el origen:** un middleware de Easypanel `veleta-compress` (tipo `compress`,
+  `encodings: [br, gzip]`, `minResponseBodyBytes: 1024`, `excludedContentTypes: [text/event-stream]`)
+  asignado al dominio. Comprime las respuestas de la API: `openapi.yaml` pasa de 2 MB a 200 KB.
+  No toca lo que ya viene comprimido ni el streaming SSE.
+- **La imagen ya trae** estáticos precomprimidos en brotli, ETag con 304, y
+  `Cache-Control: max-age=31536000, immutable` en `/_app/immutable/*`. Cloudflare los cachea
+  (`cf-cache-status: HIT`). El HTML va con `no-store`: pesa unos 6 KB en brotli.
+- `BASE_URL` debe ser el dominio público.
+- **Comprobación:**
+  - `curl -sI -H 'Accept-Encoding: br' https://<dominio>/` → `content-encoding: br`;
+  - un JS de `/_app/immutable/` → `immutable` y `HIT` a partir de la segunda petición;
+  - `If-None-Match` con su ETag → `304`.
 
 ### 1.6 Verificación
 
