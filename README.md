@@ -172,6 +172,11 @@ Compose de Easypanel: fuente git, ruta `/veleta-dev`.
 | `VELETA_REMOTE` | `http://<proyecto>_<server>:8000` |
 | `VELETA_DEV_HOSTS` | `<dominio dev>,<proyecto>_<servicio>-frontdev-1` (el segundo es el Host que reescribe Traefik) |
 
+- Activa **`createDotEnv`** en el compose (en la API, `updateComposeEnv` con `createDotEnv: true`).
+  Sin él, `${VELETA_REMOTE}` llega vacío a `docker compose`, Vite falla con `new URL('')` y el
+  contenedor se reinicia en bucle.
+- `VELETA_REMOTE` puede ser el dominio público HTTPS de Veleta: el proxy de Vite usa
+  `changeOrigin`.
 - Dominio con destino al servicio de compose `frontdev`, puerto **5173**.
 - Límite de 3 GB de RAM: `npm ci` y Vite lo necesitan.
 - Sirve para iterar la UI sin recompilar la imagen. Los cambios se suben a `dev-branding` y de ahí se
